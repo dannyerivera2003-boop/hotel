@@ -1,34 +1,62 @@
-import { useNotes } from "./hooks/useNotes"
-import { useSearch } from "./hooks/useSearch"
-import Toolbar from "./components/Toolbar/Toolbar"
-import Sidebar from "./components/Sidebar/Sidebar"
-import Editor from "./components/Editor/Editor"
+import { useState } from 'react'
+import NavSidebar from './components/workout/NavSidebar'
+import Dashboard from './components/workout/Dashboard'
+import ProgramList from './components/workout/ProgramList'
+import ProgramDetail from './components/workout/ProgramDetail'
+import ActiveWorkout from './components/workout/ActiveWorkout'
+import HistoryView from './components/workout/HistoryView'
 
 export default function App() {
-  const { sortedNotes, selectedNote, selectedNoteId, createNote, deleteNote, updateNote, selectNote } = useNotes()
-  const { query, setQuery, filteredNotes } = useSearch(sortedNotes)
+  const [view, setView] = useState('dashboard')
+  const [selectedProgram, setSelectedProgram] = useState(null)
+  const [activeWorkout, setActiveWorkout] = useState(null)
+
+  function handleViewChange(newView) {
+    setView(newView)
+    setSelectedProgram(null)
+  }
+
+  function handleSelectProgram(program) {
+    setSelectedProgram(program)
+    setView('programs')
+  }
+
+  function handleStartWorkout(program, day) {
+    setActiveWorkout({ program, day })
+  }
+
+  function handleFinishWorkout() {
+    setActiveWorkout(null)
+    setView('dashboard')
+  }
+
+  if (activeWorkout) {
+    return <ActiveWorkout workout={activeWorkout} onFinish={handleFinishWorkout} />
+  }
+
+  function renderContent() {
+    if (view === 'programs' && selectedProgram) {
+      return (
+        <ProgramDetail
+          program={selectedProgram}
+          onBack={() => setSelectedProgram(null)}
+          onStartWorkout={handleStartWorkout}
+        />
+      )
+    }
+    if (view === 'programs') {
+      return <ProgramList onSelectProgram={handleSelectProgram} />
+    }
+    if (view === 'history') {
+      return <HistoryView />
+    }
+    return <Dashboard onStartWorkout={handleStartWorkout} />
+  }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden font-sans bg-cream-100">
-      <div className="flex flex-1 overflow-hidden">
-        <div className="w-72 flex-none flex flex-col overflow-hidden">
-          <Toolbar
-            onNewNote={createNote}
-            onDeleteNote={() => selectedNoteId && deleteNote(selectedNoteId)}
-            hasSelectedNote={!!selectedNoteId}
-          />
-          <Sidebar
-            notes={filteredNotes}
-            selectedNoteId={selectedNoteId}
-            onSelectNote={selectNote}
-            query={query}
-            onQueryChange={setQuery}
-          />
-        </div>
-        <div className="flex-1 flex flex-col overflow-hidden border-l border-cream-400">
-          <Editor note={selectedNote} onUpdate={updateNote} />
-        </div>
-      </div>
+    <div className="flex h-screen overflow-hidden bg-cream-100">
+      <NavSidebar view={view} onViewChange={handleViewChange} />
+      <main className="flex-1 overflow-y-auto">{renderContent()}</main>
     </div>
   )
 }
